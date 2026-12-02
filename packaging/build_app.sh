@@ -142,14 +142,17 @@ if [ -x "$VENV/bin/python" ]; then
     fi
 fi
 
-if [ "$ready" = 0 ]; then
-    rm -rf "$VENV"
-    log "正在创建虚拟环境并安装依赖（需要几分钟，请保持联网）"
+if [ "$ready" = 0 ] || ! cmp -s "$RES/app/uv.lock" "$VENV/.jev-uv.lock"; then
+    if [ "$ready" = 0 ]; then
+        rm -rf "$VENV"
+    fi
+    log "正在同步虚拟环境依赖（需要几分钟，请保持联网）"
     osascript -e 'display notification "正在准备运行环境（几分钟，需联网）" with title "jev-chat-jarvis"' >/dev/null 2>&1
     # --frozen: use the shipped uv.lock exactly, never re-resolve at runtime
     if ! uv sync --frozen --python "@PYTHON_PIN@" --project "$RES/app" --quiet >>"$LOG" 2>&1; then
         die "依赖安装失败，请查看日志"
     fi
+    cp "$RES/app/uv.lock" "$VENV/.jev-uv.lock" || die "无法记录已安装的依赖版本，请查看日志"
     log "依赖安装完成"
 fi
 
