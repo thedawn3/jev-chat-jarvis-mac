@@ -12,7 +12,7 @@ import urllib.error
 import urllib.parse
 
 import userconfig
-from generate import _endpoint, base_is_verbatim_action, http_post_json, jev_request_url, validate_provider_url, Generator, ThinkingOnlyError
+from generate import _endpoint, base_is_verbatim_action, default_openai_extra_body, http_post_json, jev_request_url, validate_provider_url, Generator, ThinkingOnlyError
 
 PREFIXES = ("TYPESAFE", "OPENAI", "ANTHROPIC")
 FIELDS = ("API_KEY", "BASE_URL", "MODEL")
@@ -149,7 +149,7 @@ def test_connection(prefix: str, base: str, key: str, model: str, extra: dict | 
     if api == "anthropic":
         headers.update({"x-api-key": key, "anthropic-version": "2023-06-01"})
     else:
-        body.update(extra or {})
+        body.update(default_openai_extra_body(base, model) if extra is None else extra)
         # Testing must exercise the model the user selected, not an extra-body override.
         body.update(model=model, stream=False)
         headers["authorization"] = f"Bearer {key}"

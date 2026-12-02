@@ -15,6 +15,27 @@ import settings_config
 # #42: TYPESAFE_BASE_URL / OPENAI_BASE_URL 的拼接规则。全部离线——不发网络请求
 # （http_post_json 被拦截）、不读凭据（base/key 显式传参）。
 class EndpointCompositionTests(unittest.TestCase):
+    def test_openai_compatible_requests_only_default_thinking_for_qwen3(self):
+        for base, model, expected in (
+            ("https://api.openai.com/v1", "gpt-4o", {}),
+            ("https://provider.example.test/v1", "glm-4-flash", {}),
+            ("https://provider.example.test/v1", "Qwen/Qwen3-8B", {"enable_thinking": False}),
+        ):
+            with self.subTest(base=base, model=model):
+                provider = {"key": "fixture", "base": base, "model": model, "source": "fixture"}
+                reply = {"choices": [{"message": {"content": "连接成功"}}]}
+                with patch.object(userconfig, "provider", return_value=provider):
+                    with patch.object(userconfig, "get", return_value=""):
+                        generator = Generator()
+                        with patch.object(generator, "_post", return_value=reply) as post:
+                            generator._call("fixture")
+                            body = post.call_args.args[2]
+                        with patch.object(settings_config, "http_post_json", return_value=reply) as post:
+                            settings_config.test_connection("OPENAI", base, "fixture", model)
+                            test_body = post.call_args.args[2]
+                for payload in (body, test_body):
+                    self.assertEqual({k: payload[k] for k in ("enable_thinking",) if k in payload}, expected)
+
     def test_custom_qwen_gateway_keeps_non_thinking_default(self):
         provider = {"key": "fixture", "base": "https://provider.example.test/v1",
                     "model": "Qwen/Qwen3-8B", "source": "fixture"}
