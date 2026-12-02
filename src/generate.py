@@ -44,6 +44,7 @@ DEFAULT_MODEL = "glm-4-flash"
 DEFAULT_BASE = "https://open.bigmodel.cn/api/anthropic"
 DEFAULT_OPENAI_BASE = "https://api.openai.com/v1"
 DEFAULT_ANTHROPIC_BASE = "https://api.anthropic.com"
+DEFAULT_OPENAI_EXTRA_BODY = '{"enable_thinking": false}'
 MISSING_HINT = ("未配置生成层 Key：候选回复需要它，判断/风险不需要。"
                 "设置 OPENAI_API_KEY（或 ANTHROPIC_API_KEY）后重启，见 README 配置章节。")
 
@@ -330,7 +331,7 @@ def _extra_params() -> dict:
     naming one option. Malformed JSON is ignored — this runs on every generation, and a
     typo in an optional knob must not be able to take the candidates down.
     """
-    raw = userconfig.get("OPENAI_EXTRA_BODY")
+    raw = userconfig.get("OPENAI_EXTRA_BODY") or DEFAULT_OPENAI_EXTRA_BODY
     if not raw:
         return {}
     try:

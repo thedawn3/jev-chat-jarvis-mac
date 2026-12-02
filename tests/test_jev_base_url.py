@@ -15,6 +15,20 @@ import settings_config
 # #42: TYPESAFE_BASE_URL / OPENAI_BASE_URL 的拼接规则。全部离线——不发网络请求
 # （http_post_json 被拦截）、不读凭据（base/key 显式传参）。
 class EndpointCompositionTests(unittest.TestCase):
+    def test_custom_qwen_gateway_keeps_non_thinking_default(self):
+        provider = {"key": "fixture", "base": "https://provider.example.test/v1",
+                    "model": "Qwen/Qwen3-8B", "source": "fixture"}
+        with patch.object(userconfig, "provider", return_value=provider):
+            with patch.object(userconfig, "get", return_value=""):
+                generator = Generator()
+                with patch.object(generator, "_post", return_value={}) as post:
+                    generator._call("fixture")
+                    self.assertIs(post.call_args.args[2]["enable_thinking"], False)
+            with patch.object(userconfig, "get", return_value='{"enable_thinking": true}'):
+                with patch.object(generator, "_post", return_value={}) as post:
+                    generator._call("fixture")
+                    self.assertIs(post.call_args.args[2]["enable_thinking"], True)
+
     def test_generation_without_credentials_prompts_without_connecting(self):
         self.assertEqual((builtin.API_KEY, builtin.BASE_URL), ("", ""))
         provider = {"key": "", "base": "", "model": "", "source": "none"}

@@ -9,6 +9,7 @@ import AppKit as A
 import objc
 from Foundation import NSObject, NSMakeRect
 
+from generate import DEFAULT_OPENAI_EXTRA_BODY
 import judge
 import userconfig
 import settings_config as config
@@ -364,8 +365,8 @@ class SettingsController(NSObject):
             extra = None
             if not listing and prefix == "OPENAI":
                 # Match generation's current extra-body setting, without changing it.
-                raw = userconfig.get("OPENAI_EXTRA_BODY")
-                extra = json.loads(raw) if raw else {}
+                raw = userconfig.get("OPENAI_EXTRA_BODY") or DEFAULT_OPENAI_EXTRA_BODY
+                extra = json.loads(raw)
                 if not isinstance(extra, dict):
                     raise ValueError("OPENAI_EXTRA_BODY 必须是 JSON 对象。")
         except json.JSONDecodeError:
