@@ -12,7 +12,7 @@ import urllib.error
 import urllib.parse
 
 import userconfig
-from generate import _endpoint, base_is_verbatim_action, http_post_json, jev_request_url, Generator, ThinkingOnlyError
+from generate import _endpoint, base_is_verbatim_action, http_post_json, jev_request_url, validate_provider_url, Generator, ThinkingOnlyError
 
 PREFIXES = ("TYPESAFE", "OPENAI", "ANTHROPIC")
 FIELDS = ("API_KEY", "BASE_URL", "MODEL")
@@ -75,9 +75,8 @@ def write_settings(path: Path, original: str, changes: dict[str, str]) -> str:
 
 def validate_endpoint(base: str) -> str:
     base = base.strip().rstrip("/")
-    p = urllib.parse.urlsplit(base)
-    if p.scheme not in ("http", "https") or not p.hostname or p.username or p.password or p.query or p.fragment:
-        raise ValueError("服务地址需为 http(s) 地址，不包含用户名、密码、查询参数或片段。")
+    if validate_provider_url(base).query:
+        raise ValueError("服务地址不得包含查询参数。")
     return base
 
 

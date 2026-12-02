@@ -9,7 +9,6 @@ import AppKit as A
 import objc
 from Foundation import NSObject, NSMakeRect
 
-import builtin
 import judge
 import userconfig
 import settings_config as config
@@ -193,9 +192,8 @@ class SettingsController(NSObject):
                 if selected != prefix:
                     source += "；本页服务当前未启用"
             else:
-                summary = ("本次启动：正在使用内置共享密钥" if builtin.API_KEY
-                           else "本次启动：未配置生成密钥")
-                source = "应用内置" if builtin.API_KEY else "none"
+                summary = "本次启动：未配置生成密钥"
+                source = "none"
         detail = "来源：" + source.replace(str(Path.home()), "~") + "\n以下编辑内容保存后，需重启应用才会生效。"
         return summary, detail
 
@@ -366,7 +364,7 @@ class SettingsController(NSObject):
             extra = None
             if not listing and prefix == "OPENAI":
                 # Match generation's current extra-body setting, without changing it.
-                raw = userconfig.get("OPENAI_EXTRA_BODY") or builtin.EXTRA_BODY
+                raw = userconfig.get("OPENAI_EXTRA_BODY")
                 extra = json.loads(raw) if raw else {}
                 if not isinstance(extra, dict):
                     raise ValueError("OPENAI_EXTRA_BODY 必须是 JSON 对象。")

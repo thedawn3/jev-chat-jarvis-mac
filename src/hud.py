@@ -72,7 +72,7 @@ from perception import (  # noqa: E402
     request_screen_capture, warm_ocr)
 import judge  # noqa: E402  (model_cached / model_disk_usage: the #38 onboarding + settings)
 from judge import LowMemoryError, ModelNotDownloadedError, make_judge  # noqa: E402
-from generate import BUILTIN_SOURCE, Generator, load_credentials  # noqa: E402
+from generate import Generator, load_credentials  # noqa: E402
 import styles  # noqa: E402
 import fill  # noqa: E402
 import ui_style  # noqa: E402
@@ -2282,9 +2282,7 @@ def warn_if_no_generation_key() -> None:
 
     OPENAI_* and ANTHROPIC_* are two ways to configure the same generation layer, so this
     fires only when NEITHER is set: either one on its own is a complete configuration.
-    A packaged build also carries a shared default (src/builtin.py), so this dialog only
-    appears when that default was deliberately emptied out. TypeSafe is not checked — it
-    has a local fallback, so it is never missing, only different.
+    The local judge is independent of generation credentials.
 
     Drawn with osascript rather than NSAlert, which was measured to not work here: an
     accessory app cannot activate itself (NSApp.isActive stays False after
@@ -2322,7 +2320,6 @@ def main() -> None:
     _log(f"启动 · 判断层 "
          f"{'TypeSafe Jev' if userconfig.get('TYPESAFE_API_KEY') else '本地 decider-2b'}"
          f" · 生成层 {(_base + ' / ' + _model) if _key else '未配置（候选区会是空的）'}"
-         + ("（内置默认）" if _src == BUILTIN_SOURCE else "")
          + (" · YOLO 框开" if controller._show_boxes else ""))
     controller._show()
     # #38: ask a brand-new user how to judge BEFORE warming — the choice lands in

@@ -1,10 +1,13 @@
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 
 from generate import (_endpoint, base_has_version_segment, base_is_verbatim_action,
-                      jev_request_url)
+                      Generator, MISSING_HINT, credential_status, http_post_json, jev_request_url)
+import builtin
+import userconfig
 import judge_jev
 import settings_config
 
@@ -12,6 +15,26 @@ import settings_config
 # #42: TYPESAFE_BASE_URL / OPENAI_BASE_URL 的拼接规则。全部离线——不发网络请求
 # （http_post_json 被拦截）、不读凭据（base/key 显式传参）。
 class EndpointCompositionTests(unittest.TestCase):
+    def test_generation_without_credentials_prompts_without_connecting(self):
+        self.assertEqual((builtin.API_KEY, builtin.BASE_URL), ("", ""))
+        provider = {"key": "", "base": "", "model": "", "source": "none"}
+        with patch.object(userconfig, "provider", return_value=provider):
+            with patch("generate._POOL._checkout") as connect:
+                self.assertIn(MISSING_HINT, credential_status())
+                self.assertEqual(Generator().generate("fixture")["error"], MISSING_HINT)
+                connect.assert_not_called()
+
+    def test_remote_model_endpoints_reject_plaintext_before_connecting(self):
+        remote = "http://provider.example.test/v1"
+        with patch("generate._POOL._checkout") as connect:
+            with self.assertRaisesRegex(ValueError, "HTTPS"):
+                http_post_json(remote, {}, {}, 1)
+            connect.assert_not_called()
+        with self.assertRaisesRegex(ValueError, "HTTPS"):
+            settings_config.list_models("OPENAI", remote, "fixture")
+        for address in ("http://localhost:11434/v1", "http://127.0.0.1/v1", "http://[::1]/v1", "https://provider.example.test/v1"):
+            self.assertEqual(settings_config.validate_endpoint(address), address)
+
     def test_generation_endpoint_unchanged(self):
         # 生成层两态规则的重构守卫：这些 URL 任何一条变了都是回归
         cases = [
